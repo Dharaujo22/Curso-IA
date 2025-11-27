@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<!-- saved from url=(0044)https://amazing-meerkat-fd9b99.netlify.app/# -->
+<html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Sua Voz na Santa Casa da Misericórdia do Porto</title>
+    <link rel="stylesheet" href="./Sua Voz na SCMP_files/styles.css">
+    <link href="./Sua Voz na SCMP_files/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="chrome-extension://ihcjicgdanjaechkgeegckofjjedodee/app/content-style.css"></head>
+<body>
+    <div class="container">
+        <header class="header">
+            <nav class="navbar">
+                <div class="nav-right">
+                    <div class="nav-menu">
+                        <a href="https://amazing-meerkat-fd9b99.netlify.app/#" class="nav-link">Feedback</a>
+                        <a href="https://amazing-meerkat-fd9b99.netlify.app/#" class="nav-link">Consultar</a>
+                        <a href="historia-scmp.html" class="nav-link">Sobre</a>
+                    </div>
+                    <div class="nav-actions">
+                        <button class="login-btn">
+                            <i class="fas fa-user"></i>
+                            Login
+                        </button>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main class="main-content">
+            <div class="content-logo">
+                <img src="./Sua Voz na SCMP_files/Logo_MP_cores.png" alt="BusFeed Logo" class="large-logo">
+            </div>
+            <h1 class="main-title">Sua Voz na Santa Casa da Misericórdia do Porto</h1>
+            <p class="main-subtitle">
+                Utilize o formulário abaixo para registrar seu feedback. Juntos podemos transformar para melhor nosso local de trabalho!
+            </p>
+            <h2 class="section-title">Envie seu feedback</h2>
+            <form id="manifestationForm" class="form" novalidate="">
+                <!-- Email (Opcional) -->
+                <div class="form-group" style="animation-play-state: running;">
+                    <label for="email" class="form-label">
+                        <i class="fas fa-envelope icon"></i>
+                        Seu E-mail (Opcional)
+                    </label>
+                    <input type="email" id="email" name="email" class="form-input" placeholder="exemplo@dominio.com">
+                    <small class="form-help">Informe seu e-mail para receber o número de protocolo e acompanhar seu feedback.</small>
+                </div>
+
+                <!-- Tipo de Feedback (Obrigatório) -->
+                <div class="form-group">
+                    <label for="manifestationType" class="form-label required">
+                        <i class="fas fa-comment-dots icon"></i>
+                        Tipo de Feedback <span class="asterisk">*</span>
+                    </label>
+                    <select id="manifestationType" name="manifestationType" class="form-select" required="">
+                        <option value="">Selecione o tipo de feedback</option>
+                        <option value="reclamacao">Reclamação</option>
+                        <option value="elogio">Elogio</option>
+                        <option value="sugestao">Sugestão</option>
+                        <option value="outra">Outra</option>
+                    </select>
+                    <div class="error-message" id="manifestationType-error"></div>
+                </div>
+
+                <!-- Linha do Ônibus (Obrigatório) -->
+                <div class="form-group">
+                    <label for="busLine" class="form-label required">
+                        <i class="fas fa-bus icon"></i>
+                        Linha do Ônibus <span class="asterisk">*</span>
+                    </label>
+                    <input type="text" id="busLine" name="busLine" class="form-input" placeholder="Ex: 8705 - Terminal / Centro" required="">
+                    <div class="error-message" id="busLine-error"></div>
+                </div>
+
+                <!-- NIP (Obrigatório) -->
+                <div class="form-group">
+                    <label for="vehicleNumber" class="form-label required">
+                        <i class="fas fa-hashtag icon"></i>
+                        Número do Veículo <span class="asterisk">*</span>
+                    </label>
+                    <input type="text" id="vehicleNumber" name="vehicleNumber" class="form-input" placeholder="Ex: 12345" required="">
+                    <div class="error-message" id="vehicleNumber-error"></div>
+                </div>
+
+                <!-- Data e Hora da Ocorrência (Obrigatório) -->
+                <div class="form-group">
+                    <label for="occurrenceDateTime" class="form-label required">
+                        <i class="fas fa-calendar-alt icon"></i>
+                        Data e Hora da Ocorrência <span class="asterisk">*</span>
+                    </label>
+                    <input type="datetime-local" id="occurrenceDateTime" name="occurrenceDateTime" class="form-input" required="">
+                    <div class="error-message" id="occurrenceDateTime-error"></div>
+                </div>
+
+                <!-- Local da Ocorrência (Opcional) -->
+                <div class="form-group">
+                    <label for="location" class="form-label">
+                        <i class="fas fa-map-marker-alt icon"></i>
+                        Local da Ocorrência (Opcional)
+                    </label>
+                    <div class="location-container">
+                        <input type="text" id="location" name="location" class="form-input location-input" placeholder="Ex: Av. Paulista, 1000 ou use sua localização atual">
+                        <button type="button" id="getLocationBtn" class="location-btn" title="Obter localização atual">
+                            <i class="fas fa-crosshairs"></i>
+                        </button>
+                    </div>
+                    <div id="locationStatus" class="location-status"></div>
+                    <small class="form-help">Digite o endereço ou clique no botão para usar sua localização atual.</small>
+                </div>
+
+                <!-- Descrição da Ocorrência (Obrigatório) -->
+                <div class="form-group">
+                    <label for="description" class="form-label required">
+                        <i class="fas fa-file-alt icon"></i>
+                        Descrição da Ocorrência <span class="asterisk">*</span>
+                    </label>
+                    <textarea id="description" name="description" class="form-textarea" rows="5" placeholder="Descreva detalhadamente a ocorrência..." required=""></textarea>
+                    <div class="error-message" id="description-error"></div>
+                </div>
+                
+                <!-- IA: botão para analisar e resumir o feedback -->
+<div class="form-group">
+    <button type="button" id="btnAnaliseIA" class="location-btn">
+        <i class="fas fa-magic"></i>&nbsp;Analisar com IA
+    </button>
+    <small class="form-help">
+        A IA ajuda a criar um resumo e a classificar o tipo de feedback.
+    </small>
+</div>
+
+<!-- Campo para mostrar o resumo gerado pela IA (opcional) -->
+<div class="form-group">
+    <label for="resumoIA" class="form-label">
+        <i class="fas fa-lightbulb icon"></i>
+        Resumo gerado pela IA (opcional)
+    </label>
+    <textarea id="resumoIA" class="form-textarea" rows="3"
+              placeholder="Aqui aparecerá um resumo automático da ocorrência, se quiser utilizar."></textarea>
+</div>
+
+
+                <!-- Anexar Foto (Opcional) -->
+                <div class="form-group">
+                    <label for="photo" class="form-label">
+                        <i class="fas fa-camera icon"></i>
+                        Anexar Foto (Opcional)
+                    </label>
+                    <div class="file-upload-container">
+                        <input type="file" id="photo" name="photo" class="form-file" accept="image/*">
+                        <label for="photo" class="file-upload-label">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            Clique para selecionar uma imagem
+                        </label>
+                    </div>
+                    <small class="form-help">Uma imagem pode ajudar a ilustrar a ocorrência.</small>
+                    <div class="file-preview" id="file-preview"></div>
+                </div>
+
+                <!-- Botão de Envio -->
+                <div class="form-group">
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-paper-plane"></i>
+                        Enviar Feedback
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <!-- Modal de Sucesso -->
+    <div id="successModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fas fa-check-circle success-icon"></i>
+                <h2>Feedback Enviado com Sucesso!</h2>
+            </div>
+            <div class="modal-body">
+                <p>Obrigado por seu feedback. Ele é muito importante para melhorarmos o transporte público.</p>
+                <p><strong>Número do Protocolo:</strong> <span id="protocolNumber"></span></p>
+                <p>Se você informou um e-mail, receberá uma confirmação em breve.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="modal-btn" onclick="closeModal()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./Sua Voz na SCMP_files/script.js.transferir"></script>
+
+</body></html>

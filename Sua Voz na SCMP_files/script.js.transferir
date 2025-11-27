@@ -1,0 +1,589 @@
+// Aguarda o carregamento completo da página
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('manifestationForm');
+    const modal = document.getElementById('successModal');
+    const fileInput = document.getElementById('photo');
+    const filePreview = document.getElementById('file-preview');
+    
+    // Campos obrigatórios
+    const requiredFields = {
+        manifestationType: 'Selecione o tipo de feedback',
+        busLine: 'Informe a linha do ônibus',
+        vehicleNumber: 'Informe o número do veículo',
+        occurrenceDateTime: 'Selecione a data e hora da ocorrência',
+        description: 'Descreva a ocorrência'
+    };
+
+    // Função para validar email
+    function isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+
+    // Função para mostrar erro
+    function showError(fieldId, message) {
+        const errorElement = document.getElementById(fieldId + '-error');
+        const field = document.getElementById(fieldId);
+        
+        if (errorElement) {
+            errorElement.textContent = message;
+            errorElement.classList.add('show');
+        }
+        
+        if (field) {
+            field.classList.add('invalid');
+            field.classList.remove('valid');
+        }
+    }
+
+    // Função para limpar erro
+    function clearError(fieldId) {
+        const errorElement = document.getElementById(fieldId + '-error');
+        const field = document.getElementById(fieldId);
+        
+        if (errorElement) {
+            errorElement.classList.remove('show');
+        }
+        
+        if (field) {
+            field.classList.remove('invalid');
+            field.classList.add('valid');
+        }
+    }
+
+    // Função para validar campo individual
+    function validateField(fieldId, value) {
+        // Limpa erro anterior
+        clearError(fieldId);
+        
+        // Verifica se é campo obrigatório
+        if (requiredFields[fieldId]) {
+            if (!value || value.trim() === '') {
+                showError(fieldId, requiredFields[fieldId]);
+                return false;
+            }
+        }
+        
+        // Validações específicas
+        switch (fieldId) {
+            case 'email':
+                if (value && !isValidEmail(value)) {
+                    showError(fieldId, 'Digite um e-mail válido');
+                    return false;
+                }
+                break;
+                
+            case 'busLine':
+                if (value && value.length < 3) {
+                    showError(fieldId, 'Linha do ônibus deve ter pelo menos 3 caracteres');
+                    return false;
+                }
+                break;
+                
+            case 'description':
+                if (value && value.length < 10) {
+                    showError(fieldId, 'Descrição deve ter pelo menos 10 caracteres');
+                    return false;
+                }
+                break;
+                
+            case 'occurrenceDateTime':
+                if (value) {
+                    const selectedDate = new Date(value);
+                    const now = new Date();
+                    
+                    if (selectedDate > now) {
+                        showError(fieldId, 'A data não pode ser no futuro');
+                        return false;
+                    }
+                    
+                    // Verifica se não é muito antiga (mais de 1 ano)
+                    const oneYearAgo = new Date();
+                    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+                    
+                    if (selectedDate < oneYearAgo) {
+                        showError(fieldId, 'A data não pode ser anterior a um ano');
+                        return false;
+                    }
+                }
+                break;
+        }
+        
+        return true;
+    }
+
+    // Adiciona validação em tempo real para todos os campos
+    Object.keys(requiredFields).forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.addEventListener('blur', function() {
+                validateField(fieldId, this.value);
+            });
+            
+            field.addEventListener('input', function() {
+                // Remove erro enquanto digita
+                if (this.value.trim() !== '') {
+                    clearError(fieldId);
+                }
+            });
+        }
+    });
+
+    // Validação para email (opcional)
+    const emailField = document.getElementById('email');
+    if (emailField) {
+        emailField.addEventListener('blur', function() {
+            validateField('email', this.value);
+        });
+    }
+
+    // Preview de imagem
+    if (fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            filePreview.innerHTML = '';
+            
+            if (file) {
+                // Verifica se é imagem
+                if (!file.type.startsWith('image/')) {
+                    alert('Por favor, selecione apenas arquivos de imagem.');
+                    this.value = '';
+                    return;
+                }
+                
+                // Verifica tamanho (máximo 5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('A imagem deve ter no máximo 5MB.');
+                    this.value = '';
+                    return;
+                }
+                
+                // Cria preview
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.style.maxWidth = '200px';
+                    img.style.maxHeight = '150px';
+                    img.style.borderRadius = '8px';
+                    img.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+                    
+                    const container = document.createElement('div');
+                    container.style.marginTop = '10px';
+                    container.appendChild(img);
+                    
+                    const fileName = document.createElement('p');
+                    fileName.textContent = file.name;
+                    fileName.style.fontSize = '0.9rem';
+                    fileName.style.color = '#666';
+                    fileName.style.marginTop = '5px';
+                    container.appendChild(fileName);
+                    
+                    filePreview.appendChild(container);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // Função para gerar número de protocolo
+    function generateProtocol() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+        
+        return `BF${year}${month}${day}${random}`;
+    }
+
+    // Função para mostrar modal de sucesso
+    function showSuccessModal() {
+        const protocolNumber = generateProtocol();
+        document.getElementById('protocolNumber').textContent = protocolNumber;
+        modal.classList.add('show');
+        
+        // Salva no localStorage para possível consulta
+        const manifestations = JSON.parse(localStorage.getItem('busfeed_manifestations') || '[]');
+        manifestations.push({
+            protocol: protocolNumber,
+            date: new Date().toISOString(),
+            type: document.getElementById('manifestationType').value
+        });
+        localStorage.setItem('busfeed_manifestations', JSON.stringify(manifestations));
+    }
+
+    // Função para fechar modal
+    window.closeModal = function() {
+        modal.classList.remove('show');
+        form.reset();
+        filePreview.innerHTML = '';
+        
+        // Remove classes de validação
+        document.querySelectorAll('.form-input, .form-select, .form-textarea').forEach(field => {
+            field.classList.remove('valid', 'invalid');
+        });
+        
+        // Remove mensagens de erro
+        document.querySelectorAll('.error-message').forEach(error => {
+            error.classList.remove('show');
+        });
+    };
+
+    // Fecha modal clicando fora
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+            closeModal();
+        }
+    });
+
+    // Fecha modal com ESC
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && modal.classList.contains('show')) {
+            closeModal();
+        }
+    });
+
+    // Submissão do formulário
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        let isValid = true;
+        
+        // Valida todos os campos obrigatórios
+        Object.keys(requiredFields).forEach(fieldId => {
+            const field = document.getElementById(fieldId);
+            if (field && !validateField(fieldId, field.value)) {
+                isValid = false;
+            }
+        });
+        
+        // Valida email se preenchido
+        const emailField = document.getElementById('email');
+        if (emailField && emailField.value && !validateField('email', emailField.value)) {
+            isValid = false;
+        }
+        
+        if (isValid) {
+            // Simula envio (aqui você conectaria com seu backend)
+            const submitBtn = form.querySelector('.submit-btn');
+            const originalText = submitBtn.innerHTML;
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
+            
+            // Simula delay de envio
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+                showSuccessModal();
+            }, 2000);
+        } else {
+            // Foca no primeiro campo com erro
+            const firstError = document.querySelector('.invalid');
+            if (firstError) {
+                firstError.focus();
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    });
+
+    // Máscara para número do veículo (apenas números)
+    const vehicleNumberField = document.getElementById('vehicleNumber');
+    if (vehicleNumberField) {
+        vehicleNumberField.addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+    }
+
+    // Animação de entrada dos campos
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.animationPlayState = 'running';
+            }
+        });
+    });
+
+    document.querySelectorAll('.form-group').forEach(group => {
+        observer.observe(group);
+    });
+
+    // Feedback visual para campos válidos
+    document.querySelectorAll('.form-input, .form-select, .form-textarea').forEach(field => {
+        field.addEventListener('input', function() {
+            if (this.value.trim() !== '') {
+                this.classList.add('valid');
+                this.classList.remove('invalid');
+            } else {
+                this.classList.remove('valid', 'invalid');
+            }
+        });
+    });
+
+    // Funcionalidade de Geolocalização
+    const getLocationBtn = document.getElementById('getLocationBtn');
+    const locationInput = document.getElementById('location');
+    const locationStatus = document.getElementById('locationStatus');
+
+    if (getLocationBtn && locationInput && locationStatus) {
+        getLocationBtn.addEventListener('click', function() {
+            if (!navigator.geolocation) {
+                showLocationStatus('Geolocalização não é suportada neste navegador.', 'error');
+                return;
+            }
+
+            // Desabilita o botão e mostra loading
+            getLocationBtn.disabled = true;
+            getLocationBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            showLocationStatus('Obtendo sua localização...', 'loading');
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 60000
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const accuracy = Math.round(position.coords.accuracy);
+
+                    // Usa reverse geocoding para obter o endereço
+                    reverseGeocode(lat, lng, accuracy);
+                },
+                function(error) {
+                    let errorMessage = 'Erro ao obter localização: ';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage += 'Permissão negada pelo usuário.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage += 'Localização indisponível.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage += 'Tempo limite excedido.';
+                            break;
+                        default:
+                            errorMessage += 'Erro desconhecido.';
+                            break;
+                    }
+                    showLocationStatus(errorMessage, 'error');
+                    resetLocationButton();
+                },
+                options
+            );
+        });
+    }
+
+    function reverseGeocode(lat, lng, accuracy) {
+        // Tenta primeiro a API do OpenStreetMap Nominatim
+        const nominatimUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+        
+        fetch(nominatimUrl, {
+            headers: {
+                'User-Agent': 'BusFeed/1.0'
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data && data.display_name) {
+                    const address = formatAddress(data);
+                    locationInput.value = address;
+                    showLocationStatus('Localização obtida com sucesso!', 'success');
+                } else {
+                    // Se Nominatim falhar, tenta API alternativa
+                    tryAlternativeGeocoding(lat, lng);
+                }
+                resetLocationButton();
+            })
+            .catch(error => {
+                console.error('Erro no Nominatim:', error);
+                // Tenta API alternativa em caso de erro
+                tryAlternativeGeocoding(lat, lng);
+            });
+    }
+
+    function tryAlternativeGeocoding(lat, lng) {
+        // API alternativa usando BigDataCloud
+        const geocodeUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=pt`;
+        
+        fetch(geocodeUrl)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data && (data.locality || data.city || data.principalSubdivision)) {
+                    const address = formatAlternativeAddress(data);
+                    locationInput.value = address;
+                    showLocationStatus('Localização obtida com sucesso!', 'success');
+                } else {
+                    // Tenta uma terceira API como último recurso
+                    tryThirdGeocoding(lat, lng);
+                }
+                resetLocationButton();
+            })
+            .catch(error => {
+                console.error('Erro na API alternativa:', error);
+                // Tenta uma terceira API como último recurso
+                tryThirdGeocoding(lat, lng);
+            });
+    }
+
+    function tryThirdGeocoding(lat, lng) {
+        // Terceira tentativa usando uma API diferente
+        const geocodeUrl = `https://geocode.maps.co/reverse?lat=${lat}&lon=${lng}&format=json`;
+        
+        fetch(geocodeUrl)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data && data.display_name) {
+                    // Simplifica o endereço para ser mais legível
+                    const address = simplifyAddress(data.display_name);
+                    locationInput.value = address;
+                    showLocationStatus('Localização obtida com sucesso!', 'success');
+                } else {
+                    // Como último recurso, usa coordenadas formatadas
+                    const coordsAddress = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+                    locationInput.value = coordsAddress;
+                    showLocationStatus('Localização obtida (coordenadas). Você pode editar o endereço.', 'warning');
+                }
+                resetLocationButton();
+            })
+            .catch(error => {
+                console.error('Erro na terceira API:', error);
+                // Como último recurso, usa as coordenadas
+                const coordsAddress = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+                locationInput.value = coordsAddress;
+                showLocationStatus('Localização obtida (coordenadas). Você pode editar o endereço.', 'warning');
+                resetLocationButton();
+            });
+    }
+
+    function simplifyAddress(fullAddress) {
+        // Remove partes desnecessárias do endereço completo
+        const parts = fullAddress.split(',');
+        const relevantParts = [];
+        
+        // Pega as primeiras 3-4 partes mais relevantes
+        for (let i = 0; i < Math.min(4, parts.length); i++) {
+            const part = parts[i].trim();
+            if (part && !part.match(/^\d{5}-?\d{3}$/)) { // Remove CEP
+                relevantParts.push(part);
+            }
+        }
+        
+        return relevantParts.join(', ');
+    }
+
+    function formatAlternativeAddress(data) {
+        const parts = [];
+        
+        if (data.locality) parts.push(data.locality);
+        if (data.city && data.city !== data.locality) parts.push(data.city);
+        if (data.principalSubdivision) parts.push(data.principalSubdivision);
+        if (data.countryName) parts.push(data.countryName);
+        
+        return parts.length > 0 ? parts.join(', ') : 'Localização obtida';
+    }
+
+    function formatAddress(data) {
+        const address = data.address || {};
+        const parts = [];
+        
+        if (address.road) parts.push(address.road);
+        if (address.house_number) parts[0] = `${address.road}, ${address.house_number}`;
+        if (address.suburb || address.neighbourhood) parts.push(address.suburb || address.neighbourhood);
+        if (address.city || address.town || address.village) parts.push(address.city || address.town || address.village);
+        if (address.state) parts.push(address.state);
+        
+        return parts.length > 0 ? parts.join(', ') : data.display_name;
+    }
+
+    function showLocationStatus(message, type) {
+        if (locationStatus) {
+            locationStatus.textContent = message;
+            locationStatus.className = `location-status ${type}`;
+        }
+    }
+
+    function resetLocationButton() {
+        if (getLocationBtn) {
+            getLocationBtn.disabled = false;
+            getLocationBtn.innerHTML = '<i class="fas fa-crosshairs"></i>';
+        }
+    }
+    // ==============================
+    // IA – Resumir e classificar feedback
+    // ==============================
+
+    async function analisarFeedbackComIA(texto) {
+        const resp = await fetch('/.netlify/functions/iaFeedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ texto })
+        });
+
+        if (!resp.ok) {
+            throw new Error('Erro ao contactar a função IA.');
+        }
+
+        return await resp.json(); // { resumo, tipo, sentimento }
+    }
+
+    const btnAnaliseIA = document.getElementById('btnAnaliseIA');
+
+    if (btnAnaliseIA) {
+        btnAnaliseIA.addEventListener('click', async () => {
+            const descriptionEl = document.getElementById('description');
+            const tipoSelect = document.getElementById('manifestationType');
+            const resumoEl = document.getElementById('resumoIA');
+
+            const texto = descriptionEl.value.trim();
+            if (!texto) {
+                alert('Preencha a descrição antes de usar a IA.');
+                return;
+            }
+
+            btnAnaliseIA.disabled = true;
+            btnAnaliseIA.innerHTML = '<i class="fas fa-spinner fa-spin"></i>&nbsp;A analisar...';
+
+            try {
+                const resultado = await analisarFeedbackComIA(texto);
+
+                if (resultado.resumo && resumoEl) {
+                    resumoEl.value = resultado.resumo;
+                }
+
+                if (resultado.tipo && tipoSelect) {
+                    // "reclamacao", "elogio", "sugestao" ou "outro"
+                    tipoSelect.value = resultado.tipo;
+                }
+
+                console.log('Sentimento detectado pela IA:', resultado.sentimento);
+            } catch (err) {
+                console.error(err);
+                alert('Não foi possível analisar o feedback com IA neste momento.');
+            } finally {
+                btnAnaliseIA.disabled = false;
+                btnAnaliseIA.innerHTML = '<i class="fas fa-magic"></i>&nbsp;Analisar com IA';
+            }
+        });
+    }
+
+    console.log('BusFeed - Formulário inicializado com sucesso!');
+});
